@@ -1,67 +1,80 @@
 # payment_sipago
 
-Un módulo de pago para Odoo que permite integrar el proveedor de pagos **Sipago** al módulo de sitio web para tarjetas de débito y crédito.
+Proveedor de pagos para Odoo que integra **Sipago** para cobrar con tarjetas de
+débito y crédito. Desarrollado y mantenido por
+[Mueve](https://www.mueve.org.ar/).
 
 ## Descripción
 
-Este módulo proporciona integración completa con la API de Sipago, permitiendo procesar pagos de la tienda web de Odoo mediante tarjetas de débito y crédito.
-
-El módulo maneja automáticamente la autenticación OAuth2, la creación de órdenes de pago, webhooks para notificaciones de estado y el procesamiento de transacciones.
-
-Este módulo fue desarrollado en el marco del programa SOL3 y de una beca de extensión de la Universidad Nacional de Córdoba.
+El módulo agrega el proveedor *Sipago* al marco de pagos de Odoo, redirige al
+cliente al checkout de Sipago y procesa las notificaciones de pago y de
+reembolso. Fue desarrollado en el marco del programa SOL3 y de una beca de
+extensión de la Universidad Nacional de Córdoba.
 
 ## Características
 
-- ✅ **Autenticación OAuth2**: Manejo automático de tokens JWT con renovación automática
-- ✅ **Webhooks**: Procesamiento automático de notificaciones de estado
-- ✅ **URLs de retorno**: Manejo de redirecciones de éxito y falla
-- ✅ **Ambientes**: Soporte para desarrollo y producción
-- ✅ **Validación**: Verificación de datos de transacciones
-- ✅ **Logs detallados**: Para debugging y monitoreo
+- Autenticación OAuth2 con renovación automática del token JWT.
+- Creación de la orden de pago y redirección al checkout de Sipago.
+- URLs de retorno de éxito y de falla.
+- Webhook para notificaciones de pago y de reembolso.
+- Procesamiento de reembolsos: crea la transacción de reembolso, cancela la
+  original y cancela los pedidos de venta vinculados.
+- Soporte de tarjetas de débito y crédito (Card, Visa y Mastercard).
+- Solo pesos argentinos (ARS).
 
 ## Requisitos
 
-- **Odoo**: Versión 19.0 o superior
-- **Dependencias**: módulo `payment` de Odoo
+- **Odoo**: 19.0.
+- **Módulos**: `payment` y `sale`.
+- **Python**: `requests`.
 
 ## Instalación
 
-1. **Clonar el repositorio**:
+1. Clonar el repositorio:
 
    ```bash
-   git clone <url-del-repositorio>
+   git clone git@github.com:Mueve-TEC/payment_sipago.git
    cd payment_sipago
    ```
 
-2. **Copiar el módulo a tu instalación de Odoo**:
+2. Copiar el módulo a la instalación de Odoo:
 
    ```bash
    cp -r payment_sipago /ruta/a/tu/odoo/addons/
    ```
 
-3. **Actualizar la lista de módulos** en Odoo:
-   - Ir a Aplicaciones → Actualizar lista de aplicaciones
-   - Buscar "Payment Provider: Sipago"
-   - Instalar el módulo
+3. Actualizar la lista de módulos en Odoo:
+   - Ir a **Aplicaciones** → **Actualizar lista de aplicaciones**.
+   - Buscar "Payment Provider: Sipago".
+   - Instalar el módulo.
 
 ## Configuración
 
-### 1. Credenciales de Sipago
+### Credenciales de Sipago
 
-Para obtener credenciales de desarrollo, consultar: <https://docs.sipago.coop/API%20Cobros/credencialDev>
+Para obtener credenciales de desarrollo, consultar:
+<https://docs.sipago.coop/API%20Cobros/credencialDev>.
 
-### 2. Configuración en Odoo
+### Configuración en Odoo
 
-1. **Ir a Ventas → Configuración → Proveedores de pago**
-2. **Seleccionar el proveedor Sipago**
-3. **Configurar los siguientes campos**:
+1. Ir a **Ventas → Configuración → Proveedores de pago**.
+2. Seleccionar el proveedor **Sipago**.
+3. Configurar los siguientes campos:
 
 | Campo | Descripción |
 |-------|-------------|
 | **Estado** | Activar el proveedor |
-| **Ambiente Sipago** | Development/Production |
+| **Operation Mode** | Development/Production |
 | **Client ID** | Credencial Client ID de Sipago |
 | **Client Secret** | Credencial Client Secret de Sipago |
+
+## Uso
+
+1. El cliente elige **Sipago** como método de pago en el checkout.
+2. Odoo crea la orden en Sipago y redirige al cliente al checkout.
+3. Sipago notifica el resultado mediante la URL de retorno y el webhook.
+4. Odoo actualiza la transacción y confirma el pedido cuando el pago fue
+   exitoso.
 
 ## Soporte
 
@@ -69,8 +82,8 @@ Para obtener credenciales de desarrollo, consultar: <https://docs.sipago.coop/AP
 
 ## Licencia
 
-AGPL-3
+AGPL-3.
 
 ## Autores
 
-- **Fundación Mueve**
+- [Mueve](https://www.mueve.org.ar/)
