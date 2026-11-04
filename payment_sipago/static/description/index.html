@@ -1,289 +1,521 @@
-<!DOCTYPE html>
-<html lang="es">
-
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Payment Provider: Sipago</title>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
-        }
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="generator" content="Docutils: https://docutils.sourceforge.io/" />
+<title>Payment Provider: Sipago</title>
+<style type="text/css">
 
-        header {
-            text-align: center;
-            margin-bottom: 30px;
-            border-bottom: 1px solid #eee;
-            padding-bottom: 20px;
-        }
+/*
+:Author: David Goodger (goodger@python.org)
+:Id: $Id: html4css1.css 9511 2024-01-13 09:50:07Z milde $
+:Copyright: This stylesheet has been placed in the public domain.
 
-        header h1 {
-            color: #2c3e50;
-            margin-bottom: 10px;
-        }
+Default cascading style sheet for the HTML output of Docutils.
+Despite the name, some widely supported CSS2 features are used.
 
-        .badges img {
-            margin: 2px;
-        }
+See https://docutils.sourceforge.io/docs/howto/html-stylesheets.html for how to
+customize this style sheet.
+*/
 
-        section {
-            margin-bottom: 30px;
-        }
+/* used to remove borders from tables and images */
+.borderless, table.borderless td, table.borderless th {
+  border: 0 }
 
-        h2 {
-            color: #2c3e50;
-            border-bottom: 2px solid #3498db;
-            padding-bottom: 5px;
-        }
+table.borderless td, table.borderless th {
+  /* Override padding for "table.docutils td" with "! important".
+     The right padding separates the table cells. */
+  padding: 0 0.5em 0 0 ! important }
 
-        h3 {
-            color: #34495e;
-        }
+.first {
+  /* Override more specific margin styles with "! important". */
+  margin-top: 0 ! important }
 
-        h4 {
-            color: #34495e;
-            margin-top: 25px;
-        }
+.last, .with-subtitle {
+  margin-bottom: 0 ! important }
 
-        ul,
-        ol {
-            padding-left: 25px;
-        }
+.hidden {
+  display: none }
 
-        li {
-            margin-bottom: 8px;
-        }
+.subscript {
+  vertical-align: sub;
+  font-size: smaller }
 
-        .feature-list {
-            list-style-type: none;
-            padding-left: 0;
-        }
+.superscript {
+  vertical-align: super;
+  font-size: smaller }
 
-        .feature-list li {
-            padding: 8px;
-            margin-bottom: 5px;
-            background-color: #f8f9fa;
-            border-left: 4px solid #28a745;
-        }
+a.toc-backref {
+  text-decoration: none ;
+  color: black }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 15px 0;
-        }
+blockquote.epigraph {
+  margin: 2em 5em ; }
 
-        th,
-        td {
-            padding: 12px;
-            text-align: left;
-            border-bottom: 1px solid #ddd;
-        }
+dl.docutils dd {
+  margin-bottom: 0.5em }
 
-        th {
-            background-color: #f8f9fa;
-            font-weight: 600;
-        }
+object[type="image/svg+xml"], object[type="application/x-shockwave-flash"] {
+  overflow: hidden;
+}
 
-        .code-block {
-            background-color: #f4f4f4;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            padding: 15px;
-            font-family: 'Courier New', monospace;
-            overflow-x: auto;
-            margin: 10px 0;
-        }
+/* Uncomment (and remove this text!) to get bold-faced definition list terms
+dl.docutils dt {
+  font-weight: bold }
+*/
 
-        .highlight {
-            background-color: #e8f4f8;
-            padding: 15px;
-            border-left: 4px solid #3498db;
-            margin: 15px 0;
-        }
+div.abstract {
+  margin: 2em 5em }
 
-        a {
-            color: #3498db;
-            text-decoration: none;
-        }
+div.abstract p.topic-title {
+  font-weight: bold ;
+  text-align: center }
 
-        a:hover {
-            text-decoration: underline;
-        }
+div.admonition, div.attention, div.caution, div.danger, div.error,
+div.hint, div.important, div.note, div.tip, div.warning {
+  margin: 2em ;
+  border: medium outset ;
+  padding: 1em }
 
-        .title-ref {
-            background-color: #f8f9fa;
-            padding: 2px 4px;
-            border-radius: 3px;
-            font-family: monospace;
-        }
-    </style>
+div.admonition p.admonition-title, div.hint p.admonition-title,
+div.important p.admonition-title, div.note p.admonition-title,
+div.tip p.admonition-title {
+  font-weight: bold ;
+  font-family: sans-serif }
+
+div.attention p.admonition-title, div.caution p.admonition-title,
+div.danger p.admonition-title, div.error p.admonition-title,
+div.warning p.admonition-title, .code .error {
+  color: red ;
+  font-weight: bold ;
+  font-family: sans-serif }
+
+/* Uncomment (and remove this text!) to get reduced vertical space in
+   compound paragraphs.
+div.compound .compound-first, div.compound .compound-middle {
+  margin-bottom: 0.5em }
+
+div.compound .compound-last, div.compound .compound-middle {
+  margin-top: 0.5em }
+*/
+
+div.dedication {
+  margin: 2em 5em ;
+  text-align: center ;
+  font-style: italic }
+
+div.dedication p.topic-title {
+  font-weight: bold ;
+  font-style: normal }
+
+div.figure {
+  margin-left: 2em ;
+  margin-right: 2em }
+
+div.footer, div.header {
+  clear: both;
+  font-size: smaller }
+
+div.line-block {
+  display: block ;
+  margin-top: 1em ;
+  margin-bottom: 1em }
+
+div.line-block div.line-block {
+  margin-top: 0 ;
+  margin-bottom: 0 ;
+  margin-left: 1.5em }
+
+div.sidebar {
+  margin: 0 0 0.5em 1em ;
+  border: medium outset ;
+  padding: 1em ;
+  background-color: #ffffee ;
+  width: 40% ;
+  float: right ;
+  clear: right }
+
+div.sidebar p.rubric {
+  font-family: sans-serif ;
+  font-size: medium }
+
+div.system-messages {
+  margin: 5em }
+
+div.system-messages h1 {
+  color: red }
+
+div.system-message {
+  border: medium outset ;
+  padding: 1em }
+
+div.system-message p.system-message-title {
+  color: red ;
+  font-weight: bold }
+
+div.topic {
+  margin: 2em }
+
+h1.section-subtitle, h2.section-subtitle, h3.section-subtitle,
+h4.section-subtitle, h5.section-subtitle, h6.section-subtitle {
+  margin-top: 0.4em }
+
+h1.title {
+  text-align: center }
+
+h2.subtitle {
+  text-align: center }
+
+hr.docutils {
+  width: 75% }
+
+img.align-left, .figure.align-left, object.align-left, table.align-left {
+  clear: left ;
+  float: left ;
+  margin-right: 1em }
+
+img.align-right, .figure.align-right, object.align-right, table.align-right {
+  clear: right ;
+  float: right ;
+  margin-left: 1em }
+
+img.align-center, .figure.align-center, object.align-center {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+table.align-center {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.align-left {
+  text-align: left }
+
+.align-center {
+  clear: both ;
+  text-align: center }
+
+.align-right {
+  text-align: right }
+
+/* reset inner alignment in figures */
+div.align-right {
+  text-align: inherit }
+
+/* div.align-center * { */
+/*   text-align: left } */
+
+.align-top    {
+  vertical-align: top }
+
+.align-middle {
+  vertical-align: middle }
+
+.align-bottom {
+  vertical-align: bottom }
+
+ol.simple, ul.simple {
+  margin-bottom: 1em }
+
+ol.arabic {
+  list-style: decimal }
+
+ol.loweralpha {
+  list-style: lower-alpha }
+
+ol.upperalpha {
+  list-style: upper-alpha }
+
+ol.lowerroman {
+  list-style: lower-roman }
+
+ol.upperroman {
+  list-style: upper-roman }
+
+p.attribution {
+  text-align: right ;
+  margin-left: 50% }
+
+p.caption {
+  font-style: italic }
+
+p.credits {
+  font-style: italic ;
+  font-size: smaller }
+
+p.label {
+  white-space: nowrap }
+
+p.rubric {
+  font-weight: bold ;
+  font-size: larger ;
+  color: maroon ;
+  text-align: center }
+
+p.sidebar-title {
+  font-family: sans-serif ;
+  font-weight: bold ;
+  font-size: larger }
+
+p.sidebar-subtitle {
+  font-family: sans-serif ;
+  font-weight: bold }
+
+p.topic-title {
+  font-weight: bold }
+
+pre.address {
+  margin-bottom: 0 ;
+  margin-top: 0 ;
+  font: inherit }
+
+pre.literal-block, pre.doctest-block, pre.math, pre.code {
+  margin-left: 2em ;
+  margin-right: 2em }
+
+pre.code .ln { color: gray; } /* line numbers */
+pre.code, code { background-color: #eeeeee }
+pre.code .comment, code .comment { color: #5C6576 }
+pre.code .keyword, code .keyword { color: #3B0D06; font-weight: bold }
+pre.code .literal.string, code .literal.string { color: #0C5404 }
+pre.code .name.builtin, code .name.builtin { color: #352B84 }
+pre.code .deleted, code .deleted { background-color: #DEB0A1}
+pre.code .inserted, code .inserted { background-color: #A3D289}
+
+span.classifier {
+  font-family: sans-serif ;
+  font-style: oblique }
+
+span.classifier-delimiter {
+  font-family: sans-serif ;
+  font-weight: bold }
+
+span.interpreted {
+  font-family: sans-serif }
+
+span.option {
+  white-space: nowrap }
+
+span.pre {
+  white-space: pre }
+
+span.problematic, pre.problematic {
+  color: red }
+
+span.section-subtitle {
+  /* font-size relative to parent (h1..h6 element) */
+  font-size: 80% }
+
+table.citation {
+  border-left: solid 1px gray;
+  margin-left: 1px }
+
+table.docinfo {
+  margin: 2em 4em }
+
+table.docutils {
+  margin-top: 0.5em ;
+  margin-bottom: 0.5em }
+
+table.footnote {
+  border-left: solid 1px black;
+  margin-left: 1px }
+
+table.docutils td, table.docutils th,
+table.docinfo td, table.docinfo th {
+  padding-left: 0.5em ;
+  padding-right: 0.5em ;
+  vertical-align: top }
+
+table.docutils th.field-name, table.docinfo th.docinfo-name {
+  font-weight: bold ;
+  text-align: left ;
+  white-space: nowrap ;
+  padding-left: 0 }
+
+/* "booktabs" style (no vertical lines) */
+table.docutils.booktabs {
+  border: 0px;
+  border-top: 2px solid;
+  border-bottom: 2px solid;
+  border-collapse: collapse;
+}
+table.docutils.booktabs * {
+  border: 0px;
+}
+table.docutils.booktabs th {
+  border-bottom: thin solid;
+  text-align: left;
+}
+
+h1 tt.docutils, h2 tt.docutils, h3 tt.docutils,
+h4 tt.docutils, h5 tt.docutils, h6 tt.docutils {
+  font-size: 100% }
+
+ul.auto-toc {
+  list-style-type: none }
+
+</style>
 </head>
-
 <body>
-    <header>
-        <h1>Payment Provider: Sipago</h1>
-        <div class="badges">
-            <a href="https://odoo-community.org/page/development-status">
-                <img src="https://img.shields.io/badge/maturity-Production%2FStable-green.png"
-                    alt="Production/Stable" />
-            </a>
-            <a href="http://www.gnu.org/licenses/agpl-3.0-standalone.html">
-                <img src="https://img.shields.io/badge/license-AGPL--3-blue.png" alt="License: AGPL-3" />
-            </a>
-            <a href="https://github.com/Mueve-TEC/payment_sipago">
-                <img src="https://img.shields.io/badge/github-payment__sipago-lightgray.png?logo=github" alt="Mueve" />
-            </a>
-        </div>
-    </header>
+<div class="document" id="payment-provider-sipago">
+<h1 class="title">Payment Provider: Sipago</h1>
 
-    <main>
-        <section id="descripcion" style="font-size: 1.1em;">
-            <p>Un módulo de pago para Odoo que permite integrar el proveedor de pagos <strong>Sipago</strong> al módulo
-                de sitio web para tarjetas de débito y crédito.</p>
-
-            <div class="highlight">
-                <p>Este módulo proporciona integración completa con la API de Sipago, permitiendo procesar pagos de la
-                    tienda web de Odoo mediante tarjetas de débito y crédito.</p>
-                <p>El módulo maneja automáticamente la autenticación OAuth2, la creación de órdenes de pago, webhooks
-                    para notificaciones de estado y el procesamiento de transacciones.</p>
-            </div>
-        </section>
-
-        <section id="caracteristicas" style="font-size: 1.1em;">
-            <h2>Características</h2>
-            <ul class="feature-list">
-                <li>✅ <strong>Autenticación OAuth2</strong>: Manejo automático de tokens JWT con renovación automática
-                </li>
-                <li>✅ <strong>Webhooks</strong>: Procesamiento automático de notificaciones de estado</li>
-                <li>✅ <strong>URLs de retorno</strong>: Manejo de redirecciones de éxito y falla</li>
-                <li>✅ <strong>Ambientes</strong>: Soporte para desarrollo y producción</li>
-                <li>✅ <strong>Validación</strong>: Verificación de datos de transacciones</li>
-                <li>✅ <strong>Logs detallados</strong>: Para debugging y monitoreo</li>
-            </ul>
-        </section>
-
-        <section id="requisitos" style="font-size: 1.1em;">
-            <h2>Requisitos</h2>
-            <ul>
-                <li><strong>Odoo</strong>: Versión 16.0 o superior</li>
-                <li><strong>Dependencias</strong>: módulo <span class="title-ref">payment</span> de Odoo</li>
-            </ul>
-        </section>
-
-        <section id="instalacion" style="font-size: 1.1em;">
-            <h2>Instalación</h2>
-            <p>Para instalar este módulo, debe seguir los siguientes pasos:</p>
-            <ol>
-                <li>Clonar el repositorio:
-                    <div class="code-block">git clone &lt;url-del-repositorio&gt;<br>cd payment_sipago</div>
-                </li>
-                <li>Copiar el módulo a tu instalación de Odoo:
-                    <div class="code-block">cp -r payment_sipago /ruta/a/tu/odoo/addons/</div>
-                </li>
-                <li>Actualizar la lista de módulos en Odoo:
-                    <ul>
-                        <li>Ir a <strong>Aplicaciones</strong> → <strong>Actualizar lista de aplicaciones</strong></li>
-                        <li>Buscar "Payment Provider: Sipago"</li>
-                        <li>Haga clic en <strong>Instalar</strong></li>
-                    </ul>
-                </li>
-            </ol>
-        </section>
-
-        <section id="dependencias" style="font-size: 1.1em;">
-            <h2>Dependencias</h2>
-            <p>Este módulo depende de los siguientes módulos de Odoo:</p>
-            <ul>
-                <li><span class="title-ref">payment</span></li>
-            </ul>
-        </section>
-
-        <section id="configuracion" style="font-size: 1.1em;">
-            <h2>Configuración</h2>
-
-            <h4>Credenciales de Sipago</h4>
-            <p>Para obtener credenciales de desarrollo, consultar: <a
-                    href="https://docs.sipago.coop/API%20Cobros/credencialDev">https://docs.sipago.coop/API%20Cobros/credencialDev</a>
-            </p>
-
-            <h4>Configuración en Odoo</h4>
-            <ol>
-                <li>Ir a <strong>Ventas → Configuración → Proveedores de pago</strong></li>
-                <li>Seleccionar el proveedor <strong>Sipago</strong></li>
-                <li>Configurar los siguientes campos:</li>
-            </ol>
-
-            <table>
-                <thead>
-                    <tr>
-                        <th>Campo</th>
-                        <th>Descripción</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>Estado</strong></td>
-                        <td>Activar el proveedor</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Ambiente Sipago</strong></td>
-                        <td>Development/Production</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Client ID</strong></td>
-                        <td>Credencial Client ID de Sipago</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Client Secret</strong></td>
-                        <td>Credencial Client Secret de Sipago</td>
-                    </tr>
-                </tbody>
-            </table>
-        </section>
-
-        <section id="uso" style="font-size: 1.1em;">
-            <h2>Uso</h2>
-            <p>Una vez configurado el proveedor de pago Sipago:</p>
-            <ol>
-                <li>Los clientes podrán seleccionar Sipago como método de pago en el checkout del sitio web</li>
-                <li>Serán redirigidos a la plataforma de Sipago para completar el pago</li>
-                <li>Las transacciones se actualizarán automáticamente mediante webhooks</li>
-                <li>Los pagos exitosos confirmarán automáticamente los pedidos</li>
-            </ol>
-        </section>
-
-        <section id="soporte" style="font-size: 1.1em;">
-            <h2>Soporte</h2>
-            <ul>
-                <li><strong>Documentación Sipago</strong>: <a
-                        href="https://docs.sipago.coop/">https://docs.sipago.coop/</a></li>
-            </ul>
-        </section>
-
-        <section id="creditos" style="font-size: 1.1em;">
-            <h2>Créditos</h2>
-            <h3>Autor</h3>
-            <p>Este módulo fue desarrollado por:</p>
-            <ul>
-                <li><strong>Fundación Mueve</strong> (<a href="https://www.mueve.org.ar/">https://www.mueve.org.ar/</a>)
-                </li>
-            </ul>
-            <h3>Mantenedores</h3>
-            <p>Este módulo es mantenido por:</p>
-            <ul>
-                <li><strong>Fundación Mueve</strong> (<a href="https://www.mueve.org.ar/">https://www.mueve.org.ar/</a>)
-                </li>
-            </ul>
-            <h3>Programa</h3>
-            <p>Este módulo fue desarrollado en el marco del programa <strong>SOL3</strong> y de una <strong>beca de
-                    extensión de la Universidad Nacional de Córdoba</strong>.</p>
-        </section>
-    </main>
+<p><a class="reference external image-reference" href="https://odoo-community.org/page/development-status"><img alt="Production/Stable" src="https://img.shields.io/badge/maturity-Production%2FStable-green.png" /></a> <a class="reference external image-reference" href="https://www.gnu.org/licenses/agpl-3.0-standalone.html"><img alt="License: AGPL-3" src="https://img.shields.io/badge/license-AGPL--3-blue.png" /></a> <a class="reference external image-reference" href="https://github.com/Mueve-TEC/payment_sipago"><img alt="Mueve" src="https://img.shields.io/badge/github-payment__sipago-lightgray.png?logo=github" /></a></p>
+<p>Proveedor de pagos para Odoo que integra <strong>Sipago</strong> para cobrar con tarjetas de
+débito y crédito. El módulo agrega el proveedor <em>Sipago</em> al marco de pagos de
+Odoo, redirige al cliente al checkout de Sipago y procesa las notificaciones de
+pago y reembolso.</p>
+<p><strong>Tabla de contenidos</strong></p>
+<div class="contents local topic" id="contents">
+<ul class="simple">
+<li><a class="reference internal" href="#caracteristicas" id="toc-entry-1">Características</a></li>
+<li><a class="reference internal" href="#requisitos" id="toc-entry-2">Requisitos</a></li>
+<li><a class="reference internal" href="#instalacion" id="toc-entry-3">Instalación</a></li>
+<li><a class="reference internal" href="#dependencias" id="toc-entry-4">Dependencias</a></li>
+<li><a class="reference internal" href="#configuracion" id="toc-entry-5">Configuración</a><ul>
+<li><a class="reference internal" href="#credenciales-de-sipago" id="toc-entry-6">Credenciales de Sipago</a></li>
+<li><a class="reference internal" href="#configuracion-en-odoo" id="toc-entry-7">Configuración en Odoo</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#uso" id="toc-entry-8">Uso</a><ul>
+<li><a class="reference internal" href="#reembolsos" id="toc-entry-9">Reembolsos</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#soporte" id="toc-entry-10">Soporte</a></li>
+<li><a class="reference internal" href="#creditos" id="toc-entry-11">Créditos</a><ul>
+<li><a class="reference internal" href="#autor" id="toc-entry-12">Autor</a></li>
+<li><a class="reference internal" href="#mantenedores" id="toc-entry-13">Mantenedores</a></li>
+<li><a class="reference internal" href="#programa" id="toc-entry-14">Programa</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="section" id="caracteristicas">
+<h1><a class="toc-backref" href="#toc-entry-1">Características</a></h1>
+<ul class="simple">
+<li>Proveedor <em>Sipago</em> en <strong>Ajustes &gt; Proveedores de pago</strong>.</li>
+<li>Autenticación OAuth2 con credenciales <em>client credentials</em> y renovación
+automática del token JWT (reintento único ante un 401).</li>
+<li>Creación de la orden de pago en Sipago y redirección al checkout.</li>
+<li>URLs de retorno de éxito y de falla.</li>
+<li>Webhook para notificaciones de pago y de reembolso.</li>
+<li>Procesamiento de estados: pendiente, confirmado, expirado y fallido, con
+mensajes de error según la documentación de Sipago.</li>
+<li>Procesamiento de reembolsos: crea una transacción de reembolso, marca la
+original como cancelada y cancela los pedidos de venta vinculados.</li>
+<li>Soporte de tarjetas de débito y crédito (métodos <em>Card</em>, <em>Visa</em> y
+<em>Mastercard</em>).</li>
+<li>Solo pesos argentinos (ARS): el proveedor no se muestra para monedas no
+soportadas.</li>
+<li>Registro detallado de las requests/responses para debugging y monitoreo.</li>
+</ul>
+</div>
+<div class="section" id="requisitos">
+<h1><a class="toc-backref" href="#toc-entry-2">Requisitos</a></h1>
+<ul class="simple">
+<li><strong>Odoo</strong>: 19.0.</li>
+<li><strong>Módulos</strong>: <tt class="docutils literal">payment</tt> y <tt class="docutils literal">sale</tt>.</li>
+<li><strong>Python</strong>: <tt class="docutils literal">requests</tt>.</li>
+</ul>
+</div>
+<div class="section" id="instalacion">
+<h1><a class="toc-backref" href="#toc-entry-3">Instalación</a></h1>
+<ol class="arabic simple">
+<li>Copie el módulo <tt class="docutils literal">payment_sipago</tt> en un directorio de addons de Odoo.</li>
+<li>Reinicie el servidor.</li>
+<li>Vaya a <strong>Aplicaciones</strong>, actualice la lista y busque <strong>Payment Provider:
+Sipago</strong>.</li>
+<li>Haga clic en <strong>Instalar</strong>.</li>
+</ol>
+</div>
+<div class="section" id="dependencias">
+<h1><a class="toc-backref" href="#toc-entry-4">Dependencias</a></h1>
+<p>Este módulo depende de los siguientes módulos de Odoo:</p>
+<ul class="simple">
+<li><tt class="docutils literal">payment</tt></li>
+<li><tt class="docutils literal">sale</tt></li>
+</ul>
+</div>
+<div class="section" id="configuracion">
+<h1><a class="toc-backref" href="#toc-entry-5">Configuración</a></h1>
+<div class="section" id="credenciales-de-sipago">
+<h2><a class="toc-backref" href="#toc-entry-6">Credenciales de Sipago</a></h2>
+<p>Para obtener credenciales de desarrollo, consulte
+<a class="reference external" href="https://docs.sipago.coop/API%20Cobros/credencialDev">https://docs.sipago.coop/API%20Cobros/credencialDev</a>.</p>
+</div>
+<div class="section" id="configuracion-en-odoo">
+<h2><a class="toc-backref" href="#toc-entry-7">Configuración en Odoo</a></h2>
+<ol class="arabic simple">
+<li>Ir a <strong>Ventas &gt; Configuración &gt; Proveedores de pago</strong>.</li>
+<li>Seleccionar el proveedor <strong>Sipago</strong>.</li>
+<li>Completar:<ul>
+<li><strong>Estado</strong>: activar el proveedor.</li>
+<li><strong>Operation Mode</strong>: <em>Development</em> o <em>Production</em>.</li>
+<li><strong>Client ID</strong>: credencial <em>Client ID</em> de Sipago.</li>
+<li><strong>Client Secret</strong>: credencial <em>Client Secret</em> de Sipago.</li>
+</ul>
+</li>
+</ol>
+<p>El token de acceso y su vencimiento se gestionan automáticamente y solo son
+visibles para usuarios administradores.</p>
+</div>
+</div>
+<div class="section" id="uso">
+<h1><a class="toc-backref" href="#toc-entry-8">Uso</a></h1>
+<ol class="arabic simple">
+<li>Con el proveedor activo, el cliente puede elegir <strong>Sipago</strong> como método de
+pago en el checkout.</li>
+<li>Al confirmar, Odoo crea la orden en Sipago y redirige al cliente al checkout
+de Sipago.</li>
+<li>Sipago notifica el resultado mediante la URL de retorno y el webhook.</li>
+<li>Odoo actualiza la transacción y confirma el pedido cuando el pago fue
+exitoso.</li>
+</ol>
+<div class="section" id="reembolsos">
+<h2><a class="toc-backref" href="#toc-entry-9">Reembolsos</a></h2>
+<p>Cuando Sipago envía una notificación de reembolso, el módulo:</p>
+<ol class="arabic simple">
+<li>Crea una transacción hija de tipo <em>refund</em>.</li>
+<li>La marca como completada.</li>
+<li>Cancela la transacción original.</li>
+<li>Cancela los pedidos de venta vinculados que estén en estado <em>Venta</em> o
+<em>Bloqueado</em>.</li>
+</ol>
+</div>
+</div>
+<div class="section" id="soporte">
+<h1><a class="toc-backref" href="#toc-entry-10">Soporte</a></h1>
+<ul class="simple">
+<li>Documentación de Sipago: <a class="reference external" href="https://docs.sipago.coop/">https://docs.sipago.coop/</a></li>
+</ul>
+</div>
+<div class="section" id="creditos">
+<h1><a class="toc-backref" href="#toc-entry-11">Créditos</a></h1>
+<div class="section" id="autor">
+<h2><a class="toc-backref" href="#toc-entry-12">Autor</a></h2>
+<p>Este módulo fue desarrollado por:</p>
+<ul class="simple">
+<li>Mueve (<a class="reference external" href="https://www.mueve.org.ar/">https://www.mueve.org.ar/</a>)</li>
+</ul>
+</div>
+<div class="section" id="mantenedores">
+<h2><a class="toc-backref" href="#toc-entry-13">Mantenedores</a></h2>
+<p>Este módulo es mantenido por:</p>
+<ul class="simple">
+<li>Mueve (<a class="reference external" href="https://www.mueve.org.ar/">https://www.mueve.org.ar/</a>)</li>
+</ul>
+</div>
+<div class="section" id="programa">
+<h2><a class="toc-backref" href="#toc-entry-14">Programa</a></h2>
+<p>Este módulo fue desarrollado en el marco del programa <strong>SOL3</strong> y de una <strong>beca
+de extensión de la Universidad Nacional de Córdoba</strong>.</p>
+<p>Para contribuir a este módulo, visite
+<a class="reference external" href="https://github.com/Mueve-TEC/payment_sipago">https://github.com/Mueve-TEC/payment_sipago</a>.</p>
+</div>
+</div>
+</div>
 </body>
-
 </html>
