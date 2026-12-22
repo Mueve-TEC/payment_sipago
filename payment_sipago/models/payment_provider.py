@@ -1,5 +1,8 @@
+import base64
+import json
 import logging
 import pprint
+import time
 from datetime import datetime, timezone
 
 import requests
@@ -7,6 +10,7 @@ from werkzeug import urls
 
 from odoo import _, api, fields, models
 from odoo.addons.payment_sipago.const import AUTH_SERVER_URL, CHECKOUT_URL, SUPPORTED_CURRENCIES
+from odoo.addons.payment_sipago.exceptions import SipagoUnavailableError
 from odoo.exceptions import ValidationError
 
 _logger = logging.getLogger(__name__)
@@ -27,7 +31,7 @@ class PaymentProvider(models.Model):
         required_if_provider='sipago',
         default='DEVELOPMENT',
         help='Development is used for testing purposes, while Production is used for live transactions.'
-        ' For development credentials, look at https://docs.sipago.coop/API%20Cobros/credencialDev',
+        ' For development credentials, look at https://docs.sipago.app/docs/api-checkout/credenciales-desarrollo',
     )
 
     sipago_client_id = fields.Char(
@@ -88,18 +92,38 @@ class PaymentProvider(models.Model):
 
         except requests.exceptions.RequestException as e:
             _logger.exception('Failed to retrieve JWT token from Sipago API')
-            raise ValidationError(_('Sipago: Failed to retrieve JWT token. Please check your credentials.'))
+            raise SipagoUnavailableError(_('Sipago: Failed to retrieve JWT token. Please check your credentials.'))
 
         try:
             token_data = response.json()
             self.sipago_access_token = token_data.get('access_token')
-            # Naive UTC datetime (deprecated `utcfromtimestamp` is not usable on Python 3.12+).
-            self.sipago_access_token_expiration = datetime.fromtimestamp(
-                token_data.get('expires_in'), tz=timezone.utc
-            ).replace(tzinfo=None)
+            self.sipago_access_token_expiration = self._sipago_get_token_expiration(
+                token_data.get('access_token'), token_data.get('expires_in')
+            )
 
         except (ValueError, TypeError):
-            raise ValidationError(_('Sipago: Invalid response format while retrieving JWT token.'))
+            raise SipagoUnavailableError(_('Sipago: Invalid response format while retrieving JWT token.'))
+
+    @api.model
+    def _sipago_get_token_expiration(self, token, expires_in):
+        """Return when the token expires, as a naive UTC datetime.
+
+        The `exp` claim of the JWT is used when present, as the format of `expires_in` depends on the
+        environment: it can be a timestamp or a duration in seconds.
+
+        :param str token: The access token.
+        :param int expires_in: The `expires_in` value of the token response.
+        :rtype: datetime
+        :raise TypeError: If neither value gives the expiration.
+        """
+        try:
+            payload = token.split('.')[1]
+            expiration = int(json.loads(base64.urlsafe_b64decode(payload + '=='))['exp'])
+        except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+            expiration = expires_in
+            if expiration < 10**9:  # A duration, not a timestamp.
+                expiration += time.time()
+        return datetime.fromtimestamp(expiration, tz=timezone.utc).replace(tzinfo=None)
 
     def token_is_expired(self):
         """Check if the Sipago JWT token is expired.
@@ -154,6 +178,9 @@ class PaymentProvider(models.Model):
             try:
                 response.raise_for_status()
             except requests.exceptions.HTTPError:
+                status = response.status_code
+                # Server errors, rate limits and rejected credentials can be solved later.
+                error_class = SipagoUnavailableError if status >= 500 or status in (401, 403, 429) else ValidationError
                 _logger.exception(
                     'Invalid API request at %s with data:\n%s',
                     url,
@@ -161,7 +188,7 @@ class PaymentProvider(models.Model):
                 )
                 try:
                     response_content = response.json()
-                    raise ValidationError(
+                    raise error_class(
                         'Sipago: '
                         + _(
                             "The communication with the API failed. Sipago gave us the following response:\n '%s'",
@@ -169,19 +196,19 @@ class PaymentProvider(models.Model):
                         )
                     )
                 except ValueError:  # The response can be empty when the access token is wrong.
-                    raise ValidationError(
+                    raise error_class(
                         'Sipago: '
                         + _(
                             'The communication with the API failed. The response is empty. Please'
                             ' verify your access token.'
                         )
                     )
-        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+        except requests.exceptions.RequestException:
             _logger.exception('Unable to reach endpoint at %s', url)
-            raise ValidationError('Sipago: ' + _('Could not establish the connection to the API.'))
+            raise SipagoUnavailableError('Sipago: ' + _('Could not establish the connection to the API.'))
         try:
             return response.json()
         except ValueError:
-            raise ValidationError(
+            raise SipagoUnavailableError(
                 'Sipago: ' + _('The communication with the API failed. The response is not valid JSON.')
             )

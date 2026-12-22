@@ -62,11 +62,11 @@ msgstr "Desarrollo"
 msgid ""
 "Development is used for testing purposes, while Production is used for live "
 "transactions. For development credentials, look at "
-"https://docs.sipago.coop/API%20Cobros/credencialDev"
+"https://docs.sipago.app/docs/api-checkout/credenciales-desarrollo"
 msgstr ""
 "Desarrollo se utiliza con propósito de prueba, mientras que Producción se "
 "utiliza para transacciones reales. Para credenciales de desarrollo acceder "
-"al siguiente link: https://docs.sipago.coop/API%20Cobros/credencialDev"
+"al siguiente link: https://docs.sipago.app/docs/api-checkout/credenciales-desarrollo"
 
 #. module: payment_sipago
 #. odoo-python
@@ -303,3 +303,14 @@ msgstr "La transacción fue devuelta."
 #: model_terms:payment.provider,done_msg:payment_sipago.payment_provider_sipago
 msgid "Tu pago se ha procesado con éxito. ¡Gracias!"
 msgstr ""
+
+#. module: payment_sipago
+#. odoo-python
+#: code:addons/payment_sipago/models/payment_transaction.py:0
+#, python-format
+msgid ""
+"A refund was notified for transaction %s, but the API does not confirm it. "
+"Nothing was canceled: check the payment in Sipago."
+msgstr ""
+"Se notificó una devolución de la transacción %s, pero la API no la confirma. "
+"No se canceló nada: verificá el pago en Sipago."

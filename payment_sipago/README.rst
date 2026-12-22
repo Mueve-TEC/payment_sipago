@@ -74,7 +74,7 @@ Credenciales de Sipago
 ----------------------
 
 Para obtener credenciales de desarrollo, consulte
-https://docs.sipago.coop/API%20Cobros/credencialDev.
+https://docs.sipago.app/docs/api-checkout/credenciales-desarrollo.
 
 Configuración en Odoo
 ---------------------
@@ -116,7 +116,7 @@ Cuando Sipago envía una notificación de reembolso, el módulo:
 Soporte
 =======
 
-- Documentación de Sipago: https://docs.sipago.coop/
+- Documentación de Sipago: https://docs.sipago.app/
 
 Créditos
 ========

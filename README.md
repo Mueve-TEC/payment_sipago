@@ -53,7 +53,7 @@ extensión de la Universidad Nacional de Córdoba.
 ### Credenciales de Sipago
 
 Para obtener credenciales de desarrollo, consultar:
-<https://docs.sipago.coop/API%20Cobros/credencialDev>.
+<https://docs.sipago.app/docs/api-checkout/credenciales-desarrollo>.
 
 ### Configuración en Odoo
 
@@ -78,7 +78,7 @@ Para obtener credenciales de desarrollo, consultar:
 
 ## Soporte
 
-- **Documentación Sipago**: <https://docs.sipago.coop/>
+- **Documentación Sipago**: <https://docs.sipago.app/>
 
 ## Licencia
 

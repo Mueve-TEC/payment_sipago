@@ -9,6 +9,7 @@ from odoo.addons.payment_sipago.const import (
     CURRENCY_CODES,
     ERROR_MESSAGE_MAPPING,
     ORDER_STATUS_MAPPING,
+    REFUNDED_STATUSES,
 )
 from odoo.addons.payment_sipago.controllers.main import SipagoController
 from odoo.exceptions import ValidationError
@@ -126,20 +127,9 @@ class PaymentTransaction(models.Model):
         if not reference:
             raise ValidationError('Sipago: ' + _('Processing notification data with missing payment reference.'))
 
-        # Handle refund notifications: cancel the original tx and create a refund tx
+        # Refund notifications are unsigned: they are only applied once the API confirms them
         if payment_data.get('notification_type') == 'Refund':
-            _logger.info('Processing refund notification for transaction %s', reference)
-            refund_tx = self._sipago_create_refund_from_notification(payment_data)
-            refund_tx._set_done(state_message='Sipago: ' + _('Refund confirmed by Sipago.'))
-            if self.state != 'cancel':
-                # A done transaction is canceled when refunded, which is not an allowed default
-                # source state of `_set_canceled`.
-                self._set_canceled(
-                    state_message='Sipago: ' + _('Transaction was refunded.'),
-                    extra_allowed_states=('done',),
-                )
-            self._sipago_cancel_linked_orders_on_refund()
-            self.env.ref('payment.cron_post_process_payment_tx')._trigger()
+            self._sipago_process_refund(payment_data)
             return
 
         # Determine the UUID based on the notification source
@@ -161,20 +151,66 @@ class PaymentTransaction(models.Model):
         # Process transaction based on status
         self._sipago_handle_transaction_status(order_status, payment_status, payment_error, reference, uuid)
 
-    def _sipago_create_refund_from_notification(self, payment_data):
-        """Create or find a refund transaction from a Sipago refund notification.
+    def _sipago_process_refund(self, payment_data):
+        """Cancel the transaction and its orders if the API confirms the refund.
 
         :param dict payment_data: The refund notification data.
+        :return: None
+        :raise ValidationError: If the order UUID does not match or the API cannot be reached.
+        """
+        # The UUID is compared whatever the `source`, which comes from the notification itself.
+        uuid = payment_data.get('order_uuid')
+        if not uuid or uuid != self.provider_reference:
+            raise ValidationError(
+                'Sipago: ' + _('Received notification with mismatched order UUID for transaction %s.', self.reference)
+            )
+
+        order_data = self._sipago_fetch_order_data(uuid, self.reference)
+        payments = [p for p in [order_data.get('payment'), *(order_data.get('payments') or [])] if p]
+        refunded_payment = next((p for p in payments if p.get('status') in REFUNDED_STATUSES), None)
+        if not refunded_payment and order_data.get('status') not in REFUNDED_STATUSES:
+            self._sipago_flag_unconfirmed_refund()
+            return
+
+        payment = refunded_payment or order_data.get('payment') or {}
+        refund_reference = payment.get('reference_number') or uuid
+        refund_tx = self._sipago_create_refund(refund_reference)
+        refund_tx._set_done(state_message='Sipago: ' + _('Refund confirmed by Sipago.'))
+        if self.state != 'cancel':
+            # A done transaction is canceled when refunded, which is not an allowed default
+            # source state of `_set_canceled`.
+            self._set_canceled(
+                state_message='Sipago: ' + _('Transaction was refunded.'),
+                extra_allowed_states=('done',),
+            )
+        self._sipago_cancel_linked_orders_on_refund()
+        self.env.ref('payment.cron_post_process_payment_tx')._trigger()
+
+    def _sipago_flag_unconfirmed_refund(self):
+        """Leave a note on the linked orders so that a person checks the refund in Sipago."""
+        _logger.warning(
+            'Sipago API does not confirm the refund notified for transaction %s. Nothing was canceled.',
+            self.reference,
+        )
+        for order in self.sale_order_ids.sudo():
+            order.message_post(
+                body='Sipago: '
+                + _(
+                    'A refund was notified for transaction %s, but the API does not confirm it. Nothing was'
+                    ' canceled: check the payment in Sipago.',
+                    self.reference,
+                )
+            )
+
+    def _sipago_create_refund(self, refund_reference):
+        """Create or find the refund transaction of a full refund.
+
+        :param str refund_reference: The reference of the refunded payment, as returned by the API.
         :return: The refund transaction.
         :rtype: recordset of `payment.transaction`
         """
-        refund_ref = payment_data.get('ref_number') or payment_data.get('payment_id')
         existing_refund = self.env['payment.transaction'].search(
-            [
-                ('source_transaction_id', '=', self.id),
-                ('operation', '=', 'refund'),
-                ('provider_reference', '=', str(refund_ref)),
-            ],
+            [('source_transaction_id', '=', self.id), ('operation', '=', 'refund')],
             limit=1,
         )
         if existing_refund:
@@ -183,12 +219,12 @@ class PaymentTransaction(models.Model):
             )
             return existing_refund
 
-        refund_tx = self._create_child_transaction(self.amount, True, provider_reference=str(refund_ref))
+        refund_tx = self._create_child_transaction(self.amount, True, provider_reference=str(refund_reference))
         _logger.info(
             'Created refund transaction %s for original transaction %s (ref: %s)',
             refund_tx.reference,
             self.reference,
-            refund_ref,
+            refund_reference,
         )
         return refund_tx
 
@@ -201,6 +237,9 @@ class PaymentTransaction(models.Model):
                 self.reference,
             )
             order.sudo()._action_cancel()
+        # Write the pending values with these permissions: otherwise they are flushed when the request
+        # ends, as the public user, who cannot read order lines.
+        self.env.flush_all()
 
     def _sipago_get_order_uuid(self, notification_data, reference):
         """Extract the order UUID from notification data.
@@ -266,25 +305,30 @@ class PaymentTransaction(models.Model):
         :rtype: tuple
         :raise ValidationError: If payment status is missing.
         """
-        payment_data = verified_order_data.get('payment', {})
-        payment_error = None
+        payment_data = verified_order_data.get('payment') or {}
+        payments = verified_order_data.get('payments') or []
+        statuses = [p.get('status') for p in [payment_data, *payments] if p]
 
+        # `payment` can be null and the attempts come in no guaranteed order: an approved (or refunded)
+        # payment prevails over the rejected attempts.
+        for status in ('APPROVED', *REFUNDED_STATUSES):
+            if status in statuses:
+                return status, None
+
+        payment_error = None
         if payment_data:
             payment_status = payment_data.get('status')
+        elif payments:
+            _logger.warning(
+                'No payment data found for transaction %s, but found failed payments: %s',
+                reference,
+                pprint.pformat(payments),
+            )
+            last_payment = payments[-1]
+            payment_status = last_payment.get('status')
+            payment_error = last_payment.get('error', {})
         else:
-            # Check for failed payments in the payments array
-            failed_payments = verified_order_data.get('payments', [])
-            if failed_payments:
-                _logger.warning(
-                    'No payment data found for transaction %s, but found failed payments: %s',
-                    reference,
-                    pprint.pformat(failed_payments),
-                )
-                last_payment = failed_payments[-1]
-                payment_status = last_payment.get('status')
-                payment_error = last_payment.get('error', {})
-            else:
-                payment_status = None
+            payment_status = None
 
         if not payment_status:
             raise ValidationError(
@@ -303,7 +347,11 @@ class PaymentTransaction(models.Model):
         :param str uuid: The order UUID.
         :return: None
         """
-        if order_status in ORDER_STATUS_MAPPING['pending']:
+        if order_status in REFUNDED_STATUSES or payment_status in REFUNDED_STATUSES:
+            # Refunds are applied by their own notification, see `_sipago_process_refund`.
+            _logger.info('Transaction %s is refunded in Sipago, no state change from this notification.', reference)
+
+        elif order_status in ORDER_STATUS_MAPPING['pending']:
             if payment_status == 'DENIED' and payment_error:
                 _logger.info(
                     'Payment was denied for transaction %s: %s - %s',

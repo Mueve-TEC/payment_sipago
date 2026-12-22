@@ -4,6 +4,7 @@ import logging
 import pprint
 
 from odoo import http
+from odoo.addons.payment_sipago.exceptions import SipagoUnavailableError
 from odoo.exceptions import ValidationError
 from odoo.http import request
 
@@ -51,8 +52,7 @@ class SipagoController(http.Controller):
 
         :param str reference: The transaction reference embedded in the webhook URL.
         :param dict _kwargs: The extra query parameters.
-        :return: An empty string to acknowledge the notification.
-        :rtype: str
+        :return: An empty string to acknowledge the notification, or a 503 response to get it again.
         """
         data = request.get_json_data()
         _logger.info('Webhook notification received from Sipago with data:\n%s', pprint.pformat(data))
@@ -82,6 +82,10 @@ class SipagoController(http.Controller):
                 if tx_sudo:
                     tx_sudo._process('sipago', payment_data_vals)
 
+            except SipagoUnavailableError:  # An error response makes Sipago send it again.
+                _logger.exception('Sipago API unavailable; asking for the notification to be sent again')
+                request.env.cr.rollback()
+                return request.make_response('', status=503)
             except ValidationError:  # Acknowledge the notification to avoid getting spammed.
                 _logger.exception('Unable to handle the payment data; skipping to acknowledge')
             except Exception as e:
