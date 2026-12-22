@@ -48,7 +48,7 @@ Este módulo fue desarrollado en el marco del programa SOL3 y de una beca de ext
 
 ### 1. Credenciales de Sipago
 
-Para obtener credenciales de desarrollo, consultar: <https://docs.sipago.coop/API%20Cobros/credencialDev>
+Para obtener credenciales de desarrollo, consultar: <https://docs.sipago.app/docs/api-checkout/credenciales-desarrollo>
 
 ### 2. Configuración en Odoo
 
@@ -65,7 +65,7 @@ Para obtener credenciales de desarrollo, consultar: <https://docs.sipago.coop/AP
 
 ## Soporte
 
-- **Documentación Sipago**: <https://docs.sipago.coop/>
+- **Documentación Sipago**: <https://docs.sipago.app/>
 
 ## Licencia
 

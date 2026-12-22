@@ -15,7 +15,7 @@ class TestSipagoJWTIntegration(SipagoCommon):
         """Request a real JWT token from Sipago's development auth server.
 
         This test makes a real HTTP request to auth.stg.geopagos.io using the
-        public development credentials from https://docs.sipago.coop/API%20Cobros/credencialDev
+        public development credentials from https://docs.sipago.app/docs/api-checkout/credenciales-desarrollo
         """
         self.provider.sipago_env = 'DEVELOPMENT'
         self.provider.sipago_client_id = SIPAGO_DEV_CLIENT_ID

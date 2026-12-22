@@ -77,7 +77,7 @@ Configuración
 Credenciales de Sipago
 ----------------------
 
-Para obtener credenciales de desarrollo, consultar: https://docs.sipago.coop/API%20Cobros/credencialDev
+Para obtener credenciales de desarrollo, consultar: https://docs.sipago.app/docs/api-checkout/credenciales-desarrollo
 
 Configuración en Odoo
 ---------------------
@@ -112,7 +112,7 @@ Una vez configurado el proveedor de pago Sipago:
 Soporte
 =======
 
-- **Documentación Sipago**: https://docs.sipago.coop/
+- **Documentación Sipago**: https://docs.sipago.app/
 
 Créditos
 ========

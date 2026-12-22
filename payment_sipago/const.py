@@ -19,6 +19,13 @@ ORDER_STATUS_MAPPING = {
     'error': ['FAILED', 'FAILED_CHECKOUT'],
 }
 
+# Order or payment statuses with which the API confirms a full refund.
+# Not in Sipago's public documentation, observed in production: after a full refund the order stays
+# SUCCESS, `payment` becomes null and the entry in `payments` changes from APPROVED to REFUNDED
+# (`isRefunded` stays false, so it is not used). Any other status (how partial refunds are reported
+# is unknown) leaves the order untouched and flags it for manual review.
+REFUNDED_STATUSES = ['REFUNDED']
+
 # Error messages for Sipago states based on official documentation
 ERROR_MESSAGE_MAPPING = {
     'FAILED_CHECKOUT': _('There was an error in the checkout process after user payment'),
