@@ -3,6 +3,7 @@ from unittest.mock import patch
 from odoo import Command
 from odoo.addons.payment.tests.http_common import PaymentHttpCommon
 from odoo.addons.payment_sipago.controllers.main import SipagoController
+from odoo.addons.payment_sipago.exceptions import SipagoUnavailableError
 from odoo.addons.payment_sipago.tests.common import SipagoCommon
 from odoo.exceptions import ValidationError
 from odoo.tests import tagged
@@ -57,8 +58,9 @@ class TestSipagoRefunds(SipagoCommon, PaymentHttpCommon):
             }
         }
         url = self._build_url(f'{SipagoController._webhook_url}/{self.tx.reference}')
-        self._make_json_request(url, data=data)
+        response = self._make_json_request(url, data=data)
         self.env.invalidate_all()
+        return response
 
     def _refund_txs(self):
         return self.env['payment.transaction'].search([('source_transaction_id', '=', self.tx.id)])
@@ -86,9 +88,10 @@ class TestSipagoRefunds(SipagoCommon, PaymentHttpCommon):
             ('SUCCESS', 'PARTIALLY_REFUNDED'),
         ]:
             response = self._api_response(order_status, payment_status)
-            with self.subTest(order=order_status, payment=payment_status), patch(
-                MAKE_REQUEST, return_value=response
-            ) as make_request:
+            with (
+                self.subTest(order=order_status, payment=payment_status),
+                patch(MAKE_REQUEST, return_value=response) as make_request,
+            ):
                 self._post_refund(uuid=self.order_uuid)
                 make_request.assert_called_once()
                 self._assert_not_refunded()
@@ -98,9 +101,19 @@ class TestSipagoRefunds(SipagoCommon, PaymentHttpCommon):
         )
 
     @mute_logger('odoo.addons.payment_sipago.controllers.main', 'odoo.addons.payment_sipago.models.payment_transaction')
-    def test_refund_is_ignored_when_api_is_unreachable(self):
-        with patch(MAKE_REQUEST, side_effect=ValidationError('API down')):
-            self._post_refund(uuid=self.order_uuid)
+    def test_refund_is_ignored_when_api_rejects_the_request(self):
+        """A request that cannot succeed is acknowledged, so Sipago does not send it again."""
+        with patch(MAKE_REQUEST, side_effect=ValidationError('Bad request')):
+            response = self._post_refund(uuid=self.order_uuid)
+        self.assertEqual(response.status_code, 200)
+        self._assert_not_refunded()
+
+    @mute_logger('odoo.addons.payment_sipago.controllers.main', 'odoo.addons.payment_sipago.models.payment_transaction')
+    def test_refund_asks_for_a_retry_when_api_is_unavailable(self):
+        """Nothing is applied and Sipago is asked to send the notification again."""
+        with patch(MAKE_REQUEST, side_effect=SipagoUnavailableError('API down')):
+            response = self._post_refund(uuid=self.order_uuid)
+        self.assertEqual(response.status_code, 503)
         self._assert_not_refunded()
 
     def test_refund_confirmed_by_api_cancels_order(self):

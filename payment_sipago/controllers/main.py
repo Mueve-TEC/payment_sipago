@@ -77,14 +77,17 @@ class SipagoController(http.Controller):
                     'notification_type': notification_type,
                 }
 
-                # Process the payment data using the payment transaction model
-                tx_sudo = request.env['payment.transaction'].sudo()._search_by_reference('sipago', payment_data_vals)
-                if tx_sudo:
-                    tx_sudo._process('sipago', payment_data_vals)
+                # Process the payment data using the payment transaction model. The savepoint discards
+                # the partial changes if the API is unavailable, so the notification can be sent again.
+                with request.env.cr.savepoint():
+                    tx_sudo = (
+                        request.env['payment.transaction'].sudo()._search_by_reference('sipago', payment_data_vals)
+                    )
+                    if tx_sudo:
+                        tx_sudo._process('sipago', payment_data_vals)
 
             except SipagoUnavailableError:  # An error response makes Sipago send it again.
                 _logger.exception('Sipago API unavailable; asking for the notification to be sent again')
-                request.env.cr.rollback()
                 return request.make_response('', status=503)
             except ValidationError:  # Acknowledge the notification to avoid getting spammed.
                 _logger.exception('Unable to handle the payment data; skipping to acknowledge')
